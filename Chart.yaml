@@ -1,0 +1,12 @@
+apiVersion: v2
+name: simple-postgres
+description: A simple OpenShift-compatible PostgreSQL Deployment with persistent storage.
+type: application
+version: 0.1.0
+appVersion: "16"
+keywords:
+  - postgresql
+  - postgres
+  - openshift
+maintainers:
+  - name: local

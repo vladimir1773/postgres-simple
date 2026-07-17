@@ -1,0 +1,16 @@
+PostgreSQL has been deployed.
+
+Service:
+  {{ include "simple-postgres.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+
+Database:
+  {{ .Values.auth.database }}
+
+Username:
+  {{ .Values.auth.username }}
+
+Secret:
+  {{ include "simple-postgres.secretName" . }}
+
+Example install:
+  helm upgrade --install {{ .Release.Name }} . --namespace {{ .Release.Namespace }} --create-namespace --set auth.password='change-this-password'
