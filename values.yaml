@@ -14,13 +14,17 @@ serviceAccount:
   name: ""
 
 auth:
-  username: app
+  username: techuser
   password: postgres-change-me
   database: app
   existingSecret: ""
   usernameKey: username
   passwordKey: password
   databaseKey: database
+
+initPermissions:
+  enabled: true
+  mountPath: /opt/app-root/src/postgresql-start
 
 service:
   type: ClusterIP

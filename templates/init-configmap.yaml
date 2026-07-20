@@ -1,0 +1,42 @@
+{{- if .Values.initPermissions.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "simple-postgres.fullname" . }}-init
+  labels:
+    {{- include "simple-postgres.labels" . | nindent 4 }}
+data:
+  01-techuser-privileges.sh: |
+    #!/bin/sh
+    set -eu
+
+    quote_ident() {
+      printf '"%s"' "$(printf '%s' "$1" | sed 's/"/""/g')"
+    }
+
+    quote_literal() {
+      printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"
+    }
+
+    db_ident="$(quote_ident "$POSTGRESQL_DATABASE")"
+    user_ident="$(quote_ident "$POSTGRESQL_USER")"
+    user_literal="$(quote_literal "$POSTGRESQL_USER")"
+    password_literal="$(quote_literal "$POSTGRESQL_PASSWORD")"
+
+    psql -v ON_ERROR_STOP=1 --username postgres --dbname "$POSTGRESQL_DATABASE" <<SQL
+    DO \$\$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = ${user_literal}) THEN
+        EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', ${user_literal}, ${password_literal});
+      END IF;
+    END
+    \$\$;
+    ALTER ROLE ${user_ident} WITH LOGIN PASSWORD ${password_literal};
+    GRANT ALL PRIVILEGES ON DATABASE ${db_ident} TO ${user_ident};
+    ALTER DATABASE ${db_ident} OWNER TO ${user_ident};
+    ALTER SCHEMA public OWNER TO ${user_ident};
+    GRANT USAGE, CREATE ON SCHEMA public TO ${user_ident};
+    ALTER DEFAULT PRIVILEGES FOR ROLE ${user_ident} IN SCHEMA public GRANT ALL ON TABLES TO ${user_ident};
+    ALTER DEFAULT PRIVILEGES FOR ROLE ${user_ident} IN SCHEMA public GRANT ALL ON SEQUENCES TO ${user_ident};
+    SQL
+{{- end }}

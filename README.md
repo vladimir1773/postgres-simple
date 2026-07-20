@@ -23,9 +23,12 @@ helm upgrade --install pg . \
 
 ```yaml
 auth:
-  username: app
+  username: techuser
   password: change-this-password
   database: app
+
+initPermissions:
+  enabled: true
 
 persistence:
   size: 8Gi
@@ -56,3 +59,7 @@ persistence:
   enabled: true
   existingClaim: postgres-data
 ```
+
+## Tech user privileges
+
+By default the chart creates the application user as `techuser`. It also mounts a small SCLorg `postgresql-start/` script that ensures this user exists, sets its password, and grants ownership of the configured database and the `public` schema, plus `CREATE` privileges on that schema. This lets `techuser` create tables with the default credentials.

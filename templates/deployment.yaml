@@ -18,9 +18,14 @@ spec:
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- with .Values.podAnnotations }}
+      {{- if or .Values.podAnnotations .Values.initPermissions.enabled }}
       annotations:
+        {{- if .Values.initPermissions.enabled }}
+        checksum/init-permissions: {{ include (print $.Template.BasePath "/init-configmap.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
     spec:
       serviceAccountName: {{ include "simple-postgres.serviceAccountName" . }}
@@ -81,6 +86,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: {{ .Values.persistence.mountPath }}
+            {{- if .Values.initPermissions.enabled }}
+            - name: init-permissions
+              mountPath: {{ .Values.initPermissions.mountPath }}/01-techuser-privileges.sh
+              subPath: 01-techuser-privileges.sh
+            {{- end }}
       volumes:
         - name: data
           {{- if .Values.persistence.enabled }}
@@ -89,6 +99,12 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        {{- if .Values.initPermissions.enabled }}
+        - name: init-permissions
+          configMap:
+            name: {{ include "simple-postgres.fullname" . }}-init
+            defaultMode: 0755
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
